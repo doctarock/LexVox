@@ -1,0 +1,43 @@
+{
+  "name": "lexvox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Political advocacy and government accountability agent on the Speck cognitive runtime",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "bin": {
+    "speck": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "backup": "node scripts/backup.mjs",
+    "trust:lock": "node scripts/trust-lock.mjs",
+    "cli": "node dist/cli.js",
+    "benchmark:suite": "node dist/cli.js benchmark suite",
+    "test": "npm run build && node --test dist/tests/*.test.js"
+  },
+  "dependencies": {
+    "@fontsource/manrope": "^5.2.8",
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.21.2",
+    "genesis-runtime": "file:vendor/genesis-runtime",
+    "imapflow": "^1.7.8",
+    "mailparser": "^3.12.4",
+    "nodemailer": "^10.0.12",
+    "three": "^0.183.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3"
+  }
+}

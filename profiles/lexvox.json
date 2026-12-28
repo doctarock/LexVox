@@ -1,0 +1,11 @@
+{
+  "id": "lexvox",
+  "name": "LexVox",
+  "description": "Political advocacy and government accountability agent on Speck.",
+  "enabledPlugins": ["lexvox"],
+  "disabledPlugins": ["social-media-manager", "airchat", "information-agent"],
+  "defaultProvider": "",
+  "systemPromptAddons": [],
+  "ui": { "title": "LexVox", "hiddenTabs": [], "defaultTab": "world" },
+  "runtime": { "allowGeneralAssistant": true }
+}
