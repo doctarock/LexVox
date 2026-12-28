@@ -449,6 +449,18 @@ test("topic research keeps only the page's own words, looks for the other side, 
   assert.deepEqual([view.studies.length, view.studies[0].findings.length], [1, 0]);
 });
 
+test("suggested questions use only what the evidence says, and are not saved", async () => {
+  const { domain, outside, campaign } = await ledger();
+  await assert.rejects(domain.suggestQuestions!({ id: campaign.id }), /evidence first/);
+  await domain.addEvidence!({ campaignId: campaign.id, statement: "The council set aside $2,500,000 for shelters in 2025.", source: "Budget paper", kind: "government", standing: "fact" });
+  const suggest = async (question: string, relevant = "yes", assumes = "no") => { outside.reading = { question, relevant, assumes }; return (await domain.suggestQuestions!({ id: campaign.id })).ideas.map((idea: any) => idea.text); };
+  const good = "How much of the $2,500,000 set aside for shelters in 2025 has been spent so far?";
+  assert.deepEqual(await suggest(good), [good]);
+  assert.deepEqual([await suggest(good, "no"), await suggest(good, "yes", "yes")], [[], []]);
+  for (const bad of ["How much of the $3 million set aside for shelters has been spent so far?", "What did Mayor Invented decide about the money set aside for shelters?", "Do you agree that the shelters ought to be repaired very soon?", "When will the shelters be repaired?", "What steps has your office taken to repair the shelters?", "Does the budget paper say how much was set aside?", "The shelters have not been repaired by the council yet.", "What was spent on the shelters? And who decided on that?", ""]) assert.deepEqual(await suggest(bad), [], bad);
+  assert.equal((await domain.overview!()).questions.length, 1);
+});
+
 test("a page that shares only general words with the topic is not read", async () => {
   const { choosePages, researchTopic } = await load("topic-research.js");
   const results = ["Public Service Medal", "Dental Benefits Act 2008", "Public transport charters"].map((title) => ({ title, url: `https://x.example/${title.length}`, snippet: "" }));

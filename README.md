@@ -18,10 +18,14 @@ git clone https://github.com/doctarock/LexVox.git
 cd LexVox
 npm install
 npm run build
+ollama pull qwen3:8b
+mkdir data/genesis-runtime
+cp config/model-processors.example.json data/genesis-runtime/model-processors.json
 npm start        # http://127.0.0.1:4320
 ```
 
-Models are set in `data/genesis-runtime/model-processors.json`.
+Models are set in `data/genesis-runtime/model-processors.json`, or in the app under System. Without that file LexVox
+starts, but has no model to work with.
 
 ## Using it
 
@@ -31,6 +35,7 @@ Open **Campaigns** in the left rail.
 2. **New campaign:** the concern, your position and what you want done.
 3. **Offices:** who is responsible, and the official page where you confirmed the contact.
 4. **Brief** and **Evidence & beliefs:** specific questions, and evidence for and against what you believe.
+   **Suggest questions from my evidence** asks the local model for some; you edit and add the ones you want.
 5. **Letters:** draft, edit and approve, then press **Send now**. Without an email account, send it yourself and
    record the date.
 6. **Replies & commitments:** paste each reply and mark which questions it answered. **Suggest an assessment** asks
@@ -82,6 +87,7 @@ Connect an account under **Your details**. Both sign-ins are tested before it is
 |---|---|
 | Ledger, follow-up timing and approval rules | `plugins/lexvox/lib/lexvox-domain.js` |
 | Topic research | `plugins/lexvox/lib/topic-research.js` |
+| Suggested questions | `plugins/lexvox/lib/question-ideas.js` |
 | Letter wording | `plugins/lexvox/lib/letters.js` |
 | Campaigns tab | `plugins/lexvox/ui/lexvox-ui.js` |
 | Identity, ledger notes and reply checks in chat | `src/speck/components/lexvox.ts` |

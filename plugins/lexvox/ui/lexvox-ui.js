@@ -15,7 +15,7 @@ const button = (action, id, text, main = false) => `<button type="button" class=
 
 export async function mountPluginTab({ root, pluginAdminFetch, observerApp }) {
   const fetcher = pluginAdminFetch || observerApp?.adminFetch || fetch;
-  const view = { state: null, search: null, evidence: null, reply: null, page: "agenda", section: "brief", error: "", busy: false };
+  const view = { state: null, search: null, evidence: null, reply: null, ideas: null, page: "agenda", section: "brief", error: "", busy: false };
   injectStyles();
   root.classList.add("lv");
 
@@ -119,11 +119,22 @@ export async function mountPluginTab({ root, pluginAdminFetch, observerApp }) {
       <div class="lv-tabs">${SECTIONS.map(([id, text]) => `<button type="button" class="lv-button ${view.section === id ? "active" : ""}" data-section="${id}">${text}</button>`).join("")}</div>${page(campaign, own)}`;
   }
 
+  // Suggestions live only on this screen until one is added.
+  function ideasPart(campaign, recorded) {
+    if (!recorded) return `<p class="lv-muted">Once you have recorded evidence, LexVox can suggest questions from it.</p>`;
+    const found = view.ideas?.campaignId === campaign.id ? view.ideas : null;
+    return `<div class="lv-row">${button("question-ideas", campaign.id, found ? "Suggest again" : "Suggest questions from my evidence")}</div>
+      ${found ? `${found.ideas.length ? `<p class="lv-muted">Written by the local model from ${found.read < found.recorded ? `your ${found.read} most recent pieces of evidence` : "your evidence"}. Check each one before adding it.</p>` : found.dropped ? `<p>No suggestion passed the checks. More specific evidence may help.</p>` : `<p>You have been through every suggestion.</p>`}
+      ${found.ideas.map((idea, index) => `<article class="lv-card">${form("question", area("text", "Suggested question", idea.text, "required"), "Add question", { campaignId: campaign.id, idea: index })}<p class="lv-muted">From ${/^https?:/.test(idea.url) ? `<a href="${escapeHtml(idea.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(idea.source)}</a>` : escapeHtml(idea.source)}: “${escapeHtml(idea.statement)}”</p>${button("idea-dismiss", index, "Dismiss")}</article>`).join("")}
+      ${found.dropped ? `<p class="lv-muted">${found.dropped} left out: off the topic, already asked, too vague, or using a figure or name your evidence does not have.</p>` : ""}` : ""}`;
+  }
+
   const briefSection = (campaign, own) => `
     ${campaign.weaknesses.length ? `<article class="lv-card lv-warn"><strong>Weak points in the case</strong><ul>${campaign.weaknesses.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul></article>` : ""}
     <article class="lv-card"><p><strong>Concern</strong><br>${escapeHtml(campaign.concern)}</p><p><strong>Your position</strong><br>${escapeHtml(campaign.position)}</p>${campaign.requestedOutcome ? `<p><strong>Requested outcome</strong><br>${escapeHtml(campaign.requestedOutcome)}</p>` : ""}${campaign.outcome ? `<p><strong>What happened</strong><br>${escapeHtml(campaign.outcome)}</p>` : ""}</article>
     <h4>Questions to be answered</h4>${own("questions").map((question) => `<article class="lv-card"><div class="lv-head"><span>${escapeHtml(question.text)}</span><span class="lv-tag">${escapeHtml(question.status)}</span></div>${question.findings.filter((finding) => finding.quote).map((finding) => `<blockquote>${escapeHtml(finding.quote)}</blockquote>`).join("")}${["open", "partial"].includes(question.status) ? button("question-withdraw", question.id, "Withdraw") : ""}</article>`).join("") || `<p class="lv-muted">None yet.</p>`}
     ${form("question", area("text", "Add a specific question", "", "required"), "Add question", { campaignId: campaign.id })}
+    ${ideasPart(campaign, own("evidence").length)}
     ${more("Edit campaign", form("campaign", campaignFields(campaign), "Save changes", { id: campaign.id }))}
     ${more("Change status", form("campaign-status", select("status", "Status", [["active", "Active"], ["paused", "Paused"], ["resolved", "Resolved"], ["closed", "Closed without resolution"]], campaign.status) + area("outcome", "What actually happened (needed to resolve or close)", campaign.outcome), "Update status", { id: campaign.id }))}`;
 
@@ -244,9 +255,12 @@ export async function mountPluginTab({ root, pluginAdminFetch, observerApp }) {
     event.preventDefault();
     const action = element.dataset.form;
     if (action === "mail-account") notice("Testing the connection…");
-    const result = await act(action, formBody(element), action === "topic-research" ? "Research started" : "");
+    const body = formBody(element), idea = body.idea;
+    delete body.idea;
+    const result = await act(action, body, action === "topic-research" ? "Research started" : "");
     if (result && action === "evidence" && view.evidence) { const { findingId } = view.evidence; view.evidence = null; if (findingId) await act("finding-settle", { id: findingId }, "Recorded"); else render(); }
     if (result && action === "response") view.reply = null;
+    if (result && action === "question" && idea !== undefined) { view.ideas.ideas.splice(Number(idea), 1); render(); }
     if (action === "campaign" && result && view.page === "new") { view.page = result.id; view.section = "brief"; render(); }
   });
   root.addEventListener("click", async (event) => {
@@ -264,6 +278,13 @@ export async function mountPluginTab({ root, pluginAdminFetch, observerApp }) {
         const { quote, url, title, kind } = view.state.studies.flatMap((study) => study.findings).find((entry) => entry.id === id);
         view.evidence = { quote, url, title, kind, findingId: id }; view.section = "evidence"; render();
         root.querySelector('[data-form="evidence"] textarea').focus();
+        return;
+      }
+      if (action === "idea-dismiss") { view.ideas.ideas.splice(Number(id), 1); render(); return; }
+      if (action === "question-ideas") {
+        target.disabled = true; target.textContent = "Reading your evidence…";
+        try { view.ideas = { campaignId: id, ...(await request(action, { id })).result }; render(); }
+        catch (error) { notice(error.message, true); target.disabled = false; target.textContent = "Suggest questions from my evidence"; }
         return;
       }
       if (action.startsWith("result-")) {

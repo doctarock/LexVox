@@ -17,6 +17,7 @@ import { composeLetter } from "./letters.js";
 import { addressIn } from "./mailroom.js";
 import { campaignRecord } from "./record.js";
 import { SOURCES, addressesIn, asksToLookUp, byTitle, queryRequest } from "./web-research.js";
+import { questionIdeas } from "./question-ideas.js";
 import { researchTopic } from "./topic-research.js";
 import { checkReading, flatten, readingRequest } from "./reply-reading.js";
 
@@ -518,6 +519,16 @@ export function createLexVoxDomain({ dataApi, speck, readPage, web, now = () => 
     return checkReading(await speck.judge(campaign.workerId, readingRequest(text, questions, RESPONSE_CLASSES)), text, questions);
   }
 
+  // Suggested questions, for the principal to edit and add. Nothing is saved.
+  async function suggestQuestions(args) {
+    const state = await read();
+    const campaign = openCampaign(state, args.id);
+    const own = (entry) => entry.campaignId === campaign.id;
+    const evidence = state.evidence.filter(own);
+    if (!evidence.length) throw new Error("Record some evidence first; questions are suggested from it");
+    return questionIdeas({ campaign, evidence, questions: state.questions.filter(own), judge: (request) => speck.judge(campaign.workerId, request) });
+  }
+
   // ---- watched pages ----
 
   const watchPage = (args) => change((state) => {
@@ -814,7 +825,7 @@ export function createLexVoxDomain({ dataApi, speck, readPage, web, now = () => 
     propose, acceptProposal, dismissProposal, exportRecord,
     savePrincipal, saveCampaign, setCampaignStatus, saveOffice, ceaseContact, addQuestion, withdrawQuestion,
     addBelief, addEvidence, draftLetter, editLetter, approveLetter, markSent, cancelLetter,
-    readReply, watchPage, unwatchPage, pageSeen, checkPages,
+    readReply, suggestQuestions, watchPage, unwatchPage, pageSeen, checkPages,
     recordResponse, settleCommitment, reflect, overview
   };
 }

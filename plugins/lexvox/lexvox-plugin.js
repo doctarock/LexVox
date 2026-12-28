@@ -19,7 +19,7 @@ const MAIL_EVERY = 15 * 60 * 1_000;
 // the tray of proposals (lexvox:propose), which the principal accepts here.
 const ACTIONS = {
   "principal": "savePrincipal", "campaign": "saveCampaign", "campaign-status": "setCampaignStatus",
-  "office": "saveOffice", "office-cease": "ceaseContact", "question": "addQuestion", "question-withdraw": "withdrawQuestion",
+  "office": "saveOffice", "office-cease": "ceaseContact", "question": "addQuestion", "question-withdraw": "withdrawQuestion", "question-ideas": "suggestQuestions",
   "belief": "addBelief", "evidence": "addEvidence",
   "letter-draft": "draftLetter", "letter-edit": "editLetter", "letter-approve": "approveLetter", "letter-sent": "markSent", "letter-cancel": "cancelLetter",
   "letter-not-sent": "notSent", "mail-dismiss": "dismissMail",

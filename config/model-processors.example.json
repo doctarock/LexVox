@@ -1,0 +1,17 @@
+{
+  "processors": [
+    {
+      "id": "qwen3-8b",
+      "provider": "ollama",
+      "model": "qwen3:8b",
+      "baseUrl": "http://127.0.0.1:11434",
+      "tier": 2,
+      "contextSize": 32768,
+      "parameters": 8200000000,
+      "hardware": "local",
+      "specialties": ["general", "coding", "planning", "intake", "classification"],
+      "enabled": true
+    }
+  ],
+  "roles": { "intake": "qwen3-8b", "planner": "qwen3-8b", "worker": "qwen3-8b", "toolCaller": "qwen3-8b", "specialists": {} }
+}
